@@ -263,7 +263,7 @@ github.com/ulikunitz/xz
 github.com/ulikunitz/xz/internal/hash
 github.com/ulikunitz/xz/internal/xlog
 github.com/ulikunitz/xz/lzma
-# github.com/zeebo/xxh3 v1.1.1-0.20261202184556-c6fdb4dbc380
+# github.com/zeebo/xxh3 v1.2.0
 ## explicit; go 1.22
 github.com/zeebo/xxh3
 # go.uber.org/multierr v1.11.0
