@@ -63,8 +63,8 @@ github.com/palantir/conjure-go-runtime/v3 v3.38.0 h1:wLRyAoGbT6qmiAiZAJUALmRGiJL
 github.com/palantir/conjure-go-runtime/v3 v3.38.0/go.mod h1:J79i0CeXhJCJ7sCPLvr5QPoj788AdW1ck9yfJgXdLT4=
 github.com/palantir/go-metrics v1.1.1 h1:YL/UmptBjrC6iSCTVr7vfuIcjL0M359Da3/gBGNny10=
 github.com/palantir/go-metrics v1.1.1/go.mod h1:fRkuipBnsI4nD8Vd9UNcrUJvD8Y0wOJMSbicygcBrGs=
-github.com/palantir/go-ptimports/v2 v2.58.0 h1:8ZXK5ilFayQy+wiqhgvMe1I7t6wtdMbbkEXsPphRrqM=
-github.com/palantir/go-ptimports/v2 v2.58.0/go.mod h1:oCJmgFsj/a5a1StyoOrgURvTuluCH6d7LkdtIueJfHM=
+github.com/palantir/go-ptimports/v2 v2.59.0 h1:JQNpYymjJOknXN3Ul6FlXk292hZe4MuAFY/D0HSN2H0=
+github.com/palantir/go-ptimports/v2 v2.59.0/go.mod h1:9A4+0L7Yg6e9IU9ENmatv3LZs5eV7Q500+yeyigZ6E8=
 github.com/palantir/godel-conjure-plugin/v6 v6.109.0 h1:JktXtM8KuXndTnQtwAj4hr+VRZmbnlzj8Kz7zIiLD7k=
 github.com/palantir/godel-conjure-plugin/v6 v6.109.0/go.mod h1:zKqt4Bq3G8U8eyDRxQPgBg8dBchUZjl2JCdjE0EWcjI=
 github.com/palantir/godel/pkg/products/v2 v2.0.0 h1:E3DuAEA1yotLLDQt7vIrYRapRwXRyW6u8Yuq2p/qyLs=
