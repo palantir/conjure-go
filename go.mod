@@ -63,7 +63,7 @@ require (
 	github.com/palantir/pkg/metrics v1.11.0 // indirect
 	github.com/palantir/pkg/refreshable/v2 v2.9.0 // indirect
 	github.com/palantir/pkg/retry v1.3.0 // indirect
-	github.com/palantir/pkg/tlsconfig v1.5.0 // indirect
+	github.com/palantir/pkg/tlsconfig v1.6.0 // indirect
 	github.com/palantir/pkg/transform v1.2.0 // indirect
 	github.com/pierrec/lz4/v4 v4.1.35 // indirect
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
