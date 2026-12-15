@@ -70,7 +70,7 @@ require (
 	github.com/sorairolake/lzip-go v0.3.8 // indirect
 	github.com/spf13/afero v1.16.1 // indirect
 	github.com/stangelandcl/ppmd v0.1.1 // indirect
-	github.com/stretchr/objx v0.8.0 // indirect
+	github.com/stretchr/objx v0.9.0 // indirect
 	github.com/ulikunitz/xz v0.5.18 // indirect
 	github.com/zeebo/xxh3 v1.2.1 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
