@@ -15,8 +15,6 @@
 package conjure
 
 import (
-	"fmt"
-	"os"
 	"path"
 	"path/filepath"
 	"sort"
@@ -83,27 +81,6 @@ func GenerateOutputFiles(conjureDefinition spec.ConjureDefinition, cfg OutputCon
 				return nil, errors.Wrapf(err, "failed to determine output directory for error decoder package")
 			}
 			files = append(files, newGoFile(filepath.Join(errorDecoderOutputDir, "decoder.conjure.go"), errorDecoderJenFile))
-		}
-	}
-
-	extensionsImportPath, err := types.GetGoPackageForEmbedFile(cfg.OutputDir)
-	if err != nil {
-		return nil, errors.Wrapf(err, "failed to determine import path for extensions package")
-	}
-
-	extensionsOutputDir, err := types.GetOutputDirectoryForGoPackage(cfg.OutputDir, extensionsImportPath)
-	if err != nil {
-		return nil, errors.Wrapf(err, "failed to determine output directory for extensions package")
-	}
-
-	// todo(aviradinsky): delete once rolled out
-	for _, fileName := range [...]string{
-		"extensions.conjure.json",
-		"embed.conjure.go",
-	} {
-		filePath := filepath.Join(extensionsOutputDir, fileName)
-		if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
-			return nil, fmt.Errorf("failed when attempted to remove file: %s: %w", filePath, err)
 		}
 	}
 
