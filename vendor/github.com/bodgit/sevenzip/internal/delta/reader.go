@@ -69,7 +69,9 @@ func (rc *readCloser) Read(p []byte) (int, error) {
 	copy(rc.state[:], buffer[j:rc.delta])
 	copy(rc.state[rc.delta-j:], buffer[:j])
 
-	return n, nil
+	// Pass on io.EOF, otherwise a caller expecting more data reads nothing
+	// forever
+	return n, err //nolint:wrapcheck
 }
 
 // NewReader returns a new Delta io.ReadCloser.
@@ -84,6 +86,6 @@ func NewReader(p []byte, _ uint64, readers []io.ReadCloser) (io.ReadCloser, erro
 
 	return &readCloser{
 		rc:    readers[0],
-		delta: int(p[0] + 1),
+		delta: int(p[0]) + 1,
 	}, nil
 }

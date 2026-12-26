@@ -212,7 +212,7 @@ func (si *streamsInfo) Folders() int {
 
 func (si *streamsInfo) FileFolderAndSize(file int) (int, uint64, uint32) {
 	var (
-		folder  int
+		folder         = file // Without substreams, each folder is one file
 		streams uint64 = 1
 		crc     uint32
 	)
@@ -237,7 +237,7 @@ func (si *streamsInfo) FileFolderAndSize(file int) (int, uint64, uint32) {
 			crc = si.unpackInfo.digest[folder]
 		}
 
-		return folder, si.unpackInfo.folder[folder].size[len(si.unpackInfo.folder[folder].coder)-1], crc
+		return folder, si.unpackInfo.folder[folder].unpackSize(), crc
 	}
 
 	return folder, si.subStreamsInfo.size[file], crc
@@ -339,7 +339,7 @@ func (si *streamsInfo) folderReader(r io.ReaderAt, folder int, password string) 
 }
 
 type filesInfo struct {
-	file []FileHeader
+	file []File
 }
 
 type header struct {
@@ -375,7 +375,7 @@ type headerFileInfo struct {
 	fh *FileHeader
 }
 
-func (fi headerFileInfo) Name() string        { return path.Base(fi.fh.Name) }
+func (fi headerFileInfo) Name() string        { return path.Base(toValidName(fi.fh.Name)) }
 func (fi headerFileInfo) Size() int64         { return int64(fi.fh.UncompressedSize) } //nolint:gosec
 func (fi headerFileInfo) IsDir() bool         { return fi.Mode().IsDir() }
 func (fi headerFileInfo) ModTime() time.Time  { return fi.fh.Modified.UTC() }
