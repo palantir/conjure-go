@@ -103,7 +103,15 @@ func (fr *fileReader) Read(p []byte) (int, error) {
 	n, err := fr.rc.Read(p)
 	fr.n -= int64(n)
 
-	if err != nil && !errors.Is(err, io.EOF) {
+	if errors.Is(err, io.EOF) {
+		if fr.n <= 0 {
+			return n, err //nolint:wrapcheck
+		}
+
+		err = io.ErrUnexpectedEOF
+	}
+
+	if err != nil {
 		e := &ReadError{
 			Err: err,
 		}
@@ -115,7 +123,7 @@ func (fr *fileReader) Read(p []byte) (int, error) {
 		return n, e
 	}
 
-	return n, err //nolint:wrapcheck
+	return n, nil
 }
 
 func (fr *fileReader) Close() error {
@@ -148,8 +156,9 @@ func (fr *fileReader) Close() error {
 // contents. Multiple files may be read concurrently.
 func (f *File) Open() (io.ReadCloser, error) {
 	if f.isEmptyStream || f.isEmptyFile {
-		// Return empty reader for directory or empty file
-		return io.NopCloser(bytes.NewReader(nil)), nil
+		// Return empty reader for directory or empty file, it still needs
+		// to implement fs.File for Reader.Open
+		return &fileReader{f: f}, nil
 	}
 
 	rc, _ := f.zip.pool[f.folder].Get(f.offset)
@@ -170,7 +179,7 @@ func (f *File) Open() (io.ReadCloser, error) {
 
 	if _, err := rc.Seek(f.offset, io.SeekStart); err != nil {
 		e := &ReadError{
-			Err: err,
+			Err: errors.Join(err, rc.Close()),
 		}
 
 		if fr, ok := rc.(*folderReadCloser); ok {
@@ -336,6 +345,45 @@ func (z *Reader) Open(name string) (iofs.File, error) {
 	return rc.(iofs.File), nil //nolint:forcetypeassert
 }
 
+// decodeHeader decodes the encoded header described by si.
+func (z *Reader) decodeHeader(si *streamsInfo) (h *header, err error) {
+	if si.Folders() != 1 {
+		return nil, errOneHeaderStream
+	}
+
+	size := si.unpackInfo.folder[0].unpackSize()
+	if size > maxHeaderSize {
+		return nil, errHeaderTooLarge
+	}
+
+	fr, crc, encrypted, err := z.folderReader(si, 0)
+	if err != nil {
+		return nil, &ReadError{
+			Encrypted: encrypted,
+			Err:       err,
+		}
+	}
+
+	defer func() {
+		err = errors.Join(err, fr.Close())
+	}()
+
+	// Not every decoder stops at the declared size, so bound it here
+	lr := io.NopCloser(io.LimitReader(fr, int64(size)))
+	if h, err = readEncodedHeader(util.ByteReadCloser(lr)); err != nil {
+		return nil, &ReadError{
+			Encrypted: fr.hasEncryption,
+			Err:       err,
+		}
+	}
+
+	if crc != 0 && !util.CRC32Equal(fr.Checksum(), crc) {
+		return nil, errChecksum
+	}
+
+	return h, nil
+}
+
 func (z *Reader) folderReader(si *streamsInfo, f int) (*folderReadCloser, uint32, bool, error) {
 	// Create a SectionReader covering all of the streams data
 	return si.folderReader(io.NewSectionReader(z.r, z.start, z.end-z.start), f, z.p)
@@ -380,7 +428,7 @@ func findSignature(r io.ReaderAt, search []byte) ([]int64, error) {
 	return offsets, nil
 }
 
-//nolint:cyclop,funlen,gocognit,gocyclo,maintidx
+//nolint:cyclop,funlen,gocognit,gocyclo
 func (z *Reader) init(r io.ReaderAt, size int64) (err error) {
 	h := crc32.NewIEEE()
 	tra := plumbing.TeeReaderAt(r, h)
@@ -470,6 +518,10 @@ func (z *Reader) init(r io.ReaderAt, size int64) (err error) {
 		if streamsInfo, err = readStreamsInfo(br); err != nil {
 			return err
 		}
+
+		if err = streamsInfo.checkPackRange(uint64(z.end - z.start)); err != nil { //nolint:gosec
+			return err
+		}
 	default:
 		return errUnexpectedID
 	}
@@ -488,38 +540,13 @@ func (z *Reader) init(r io.ReaderAt, size int64) (err error) {
 	// If the header was encoded we should have sufficient information now
 	// to decode it
 	if streamsInfo != nil {
-		if streamsInfo.Folders() != 1 {
-			return errOneHeaderStream
+		if header, err = z.decodeHeader(streamsInfo); err != nil {
+			return err
 		}
+	}
 
-		var (
-			fr        *folderReadCloser
-			crc       uint32
-			encrypted bool
-		)
-
-		fr, crc, encrypted, err = z.folderReader(streamsInfo, 0)
-		if err != nil {
-			return &ReadError{
-				Encrypted: encrypted,
-				Err:       err,
-			}
-		}
-
-		defer func() {
-			err = errors.Join(err, fr.Close())
-		}()
-
-		if header, err = readEncodedHeader(util.ByteReadCloser(fr)); err != nil {
-			return &ReadError{
-				Encrypted: fr.hasEncryption,
-				Err:       err,
-			}
-		}
-
-		if crc != 0 && !util.CRC32Equal(fr.Checksum(), crc) {
-			return errChecksum
-		}
+	if err = header.streamsInfo.checkPackRange(uint64(z.end - z.start)); err != nil { //nolint:gosec
+		return err
 	}
 
 	z.si = header.streamsInfo
@@ -532,16 +559,16 @@ func (z *Reader) init(r io.ReaderAt, size int64) (err error) {
 		z.File = make([]*File, 0, len(header.filesInfo.file))
 		j := 0
 
-		for _, fh := range header.filesInfo.file {
-			f := new(File)
+		for i := range header.filesInfo.file {
+			// Point into the parsed files rather than copying them
+			f := &header.filesInfo.file[i]
 			f.zip = z
-			f.FileHeader = fh
 
 			if f.FileHeader.FileInfo().IsDir() && !strings.HasSuffix(f.Name, "/") {
 				f.Name += "/"
 			}
 
-			if !fh.isEmptyStream && !fh.isEmptyFile {
+			if !f.isEmptyStream && !f.isEmptyFile {
 				f.folder, _, _ = header.streamsInfo.FileFolderAndSize(j)
 
 				// Make an exported copy of the folder index
@@ -593,8 +620,14 @@ func (rc *ReadCloser) Volumes() []string {
 }
 
 // Close closes the 7-zip file or volumes, rendering them unusable for I/O.
+// Any readers kept for reuse by [File.Open] are also closed.
 func (rc *ReadCloser) Close() error {
-	errs := make([]error, 0, len(rc.f))
+	errs := make([]error, 0, len(rc.pool)+len(rc.f))
+
+	// Close any pooled readers first as they read from the files
+	for _, p := range rc.pool {
+		errs = append(errs, p.Close())
+	}
 
 	for _, f := range rc.f {
 		errs = append(errs, f.Close())
