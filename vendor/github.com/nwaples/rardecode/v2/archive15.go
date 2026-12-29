@@ -76,6 +76,9 @@ func (h *blockHeader15) checkCRC() error {
 		}
 		data = data[:6]
 	case blockOldService:
+		if len(data) < 2 {
+			return ErrCorruptBlockHeader
+		}
 		if data.uint16() == subtypeUnixOwner {
 			return nil
 		}
@@ -167,6 +170,9 @@ func decodeName(buf []byte) string {
 	flagBits := 8
 	var wchars []uint16 // decoded characters are UTF-16
 	for len(wchars) < len(name) && len(encName) > 0 {
+		if len(encName) == 0 {
+			break
+		}
 		if flagBits == 0 {
 			flags = encName.byte()
 			flagBits = 8
@@ -242,8 +248,8 @@ func readExtTimes(f *fileBlockHeader, b *readBuf) {
 		}
 		// add extra time data in 100's of nanoseconds
 		d := time.Duration(0)
-		for j := 3 - n; j < n; j++ {
-			d |= time.Duration(b.byte()) << (j * 8)
+		for j, c := range b.bytes(uint64(n)) {
+			d |= time.Duration(c) << ((j + 3 - int(n)) * 8)
 		}
 		d *= 100
 		*t = t.Add(d)
@@ -309,9 +315,15 @@ func (a *archive15) parseFileHeader(h *blockHeader15) (*fileBlockHeader, error) 
 		f.PackedSize = h.dataSize
 		f.UnPackedSize |= int64(b.uint32()) << 32
 		f.UnKnownSize = f.UnPackedSize == -1
+		if f.UnKnownSize {
+			f.UnPackedSize = 0
+		}
+		if f.PackedSize < 0 || f.UnPackedSize < 0 {
+			return nil, ErrCorruptFileHeader
+		}
 	} else if int32(f.UnPackedSize) == -1 {
 		f.UnKnownSize = true
-		f.UnPackedSize = -1
+		f.UnPackedSize = 0
 	}
 	if b.len() < namesize {
 		return nil, ErrCorruptFileHeader
