@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.6.13](https://github.com/bodgit/sevenzip/compare/v1.6.12...v1.6.13) (2027-01-02)
+
+
+### Bug Fixes
+
+* remove a test archive flagged by a virus scanner ([#556](https://github.com/bodgit/sevenzip/issues/556)) ([b9cb0f5](https://github.com/bodgit/sevenzip/commit/b9cb0f57b2ffff826a9d6a6d07f3495f51d4abe3)), closes [#518](https://github.com/bodgit/sevenzip/issues/518)
+
+## [1.6.12](https://github.com/bodgit/sevenzip/compare/v1.6.11...v1.6.12) (2027-01-02)
+
+
+### Bug Fixes
+
+* limit the PPMd memory size ([2ed69ef](https://github.com/bodgit/sevenzip/commit/2ed69ef4c7026a61fbe867f8c18592df7848faa0))
+* stop Zstandard decoders before pooling them ([2ed69ef](https://github.com/bodgit/sevenzip/commit/2ed69ef4c7026a61fbe867f8c18592df7848faa0))
+
 ## [1.6.11](https://github.com/bodgit/sevenzip/compare/v1.6.10...v1.6.11) (2027-01-01)
 
 
